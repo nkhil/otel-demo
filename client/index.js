@@ -1,5 +1,8 @@
 const fastify = require("fastify")({ logger: true });
 const path = require("path");
+const { nextPage } = require("./util");
+
+fastify.register(require("@fastify/formbody"));
 
 fastify.register(require("@fastify/view"), {
   engine: { nunjucks: require("nunjucks") },
@@ -19,7 +22,8 @@ fastify.get("/three", (request, reply) => {
 });
 
 fastify.post("/:page/submit", async (request, reply) => {
-  return { ok: true, page: request.params.page };
+  const next = nextPage(request.params.page);
+  reply.redirect(next, 302);
 });
 
 const start = async () => {
