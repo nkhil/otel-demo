@@ -1,6 +1,48 @@
 const fastify = require("fastify")({ logger: true });
 const path = require("path");
+const crypto = require("crypto");
 const { nextPage } = require("./util");
+
+const SESSION_COOKIE_NAME = process.env.SESSION_COOKIE_NAME || "sessionId";
+const SESSION_COOKIE_MAX_AGE = Number(process.env.SESSION_COOKIE_MAX_AGE || 120);
+const SESSION_COOKIE_SECURE = false;
+
+const SESSION_ID_CHARSET =
+  "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+
+function generateSessionId() {
+  let id = "";
+  for (let i = 0; i < 5; i++) {
+    id += SESSION_ID_CHARSET[crypto.randomInt(0, SESSION_ID_CHARSET.length)];
+  }
+  return id;
+}
+
+function getCookie(request, name) {
+  const header = request.headers.cookie;
+  if (!header) return undefined;
+  for (const part of header.split(";")) {
+    const [key, ...rest] = part.trim().split("=");
+    if (key === name) return rest.join("=");
+  }
+  return undefined;
+}
+
+fastify.addHook("onRequest", async (request, reply) => {
+  if (getCookie(request, SESSION_COOKIE_NAME)) return;
+  const id = generateSessionId();
+  const cookie = [
+    `${SESSION_COOKIE_NAME}=${id}`,
+    "HttpOnly",
+    "SameSite=Lax",
+    "Path=/",
+    `Max-Age=${SESSION_COOKIE_MAX_AGE}`,
+    SESSION_COOKIE_SECURE ? "Secure" : "",
+  ]
+    .filter(Boolean)
+    .join("; ");
+  reply.header("Set-Cookie", cookie);
+});
 
 fastify.register(require("@fastify/formbody"));
 
