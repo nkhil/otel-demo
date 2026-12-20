@@ -22,8 +22,13 @@ fastify.get("/three", (request, reply) => {
 });
 
 fastify.post("/:page/submit", async (request, reply) => {
-  const next = nextPage(request.params.page);
-  reply.redirect(next, 302);
+  const { page } = request.params;
+  try {
+    await fetch(`http://localhost:4001/${page}`);
+  } catch (err) {
+    request.log.error(err, "backend call failed");
+  }
+  reply.redirect(nextPage(page), 302);
 });
 
 const start = async () => {
