@@ -1,18 +1,25 @@
 const fastify = require("fastify")({ logger: true });
+const path = require("path");
 
-fastify.get("/one", async (request, reply) => {
-  reply.type("text/html");
-  return '<html><h1>You are on page one</h1><p><a href="/two">Two</a></p><p><a href="/three">Three</a></p></html>';
+fastify.register(require("@fastify/view"), {
+  engine: { nunjucks: require("nunjucks") },
+  templates: path.join(__dirname, "templates"),
 });
 
-fastify.get("/two", async (request, reply) => {
-  reply.type("text/html");
-  return '<html><h1>You are on page two</h1><p><a href="/one">One</a></p><p><a href="/three">Three</a></html>';
+fastify.get("/one", (request, reply) => {
+  return reply.view("page.njk", { page: "one" });
 });
 
-fastify.get("/three", async (request, reply) => {
-  reply.type("text/html");
-  return '<html><h1>You are on page three</h1><p><a href="/one">One</a></p><p><a href="/two">Two</a></html>';
+fastify.get("/two", (request, reply) => {
+  return reply.view("page.njk", { page: "two" });
+});
+
+fastify.get("/three", (request, reply) => {
+  return reply.view("page.njk", { page: "three" });
+});
+
+fastify.post("/:page/submit", async (request, reply) => {
+  return { ok: true, page: request.params.page };
 });
 
 const start = async () => {
